@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>peterpodj — adversarial systems</title>
+  <meta name="description" content="Deterministic red-team science and semantic field research">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Fira+Code:wght@400;500&family=Crimson+Text:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --void: #0a0a0f;
+      --void-light: #12121a;
+      --void-lighter: #1a1a2e;
+      --ash: #8892b0;
+      --ash-light: #a8b2d1;
+      --bone: #ccd6f6;
+      --ember: #64ffda;
+      --ember-dim: rgba(100, 255, 218, 0.1);
+      --ember-glow: rgba(100, 255, 218, 0.15);
+      --accent-2: #f59e0b;
+      --accent-2-glow: rgba(245, 158, 11, 0.15);
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: var(--void);
+      color: var(--bone);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(circle at 20% 30%, var(--ember-glow) 0%, transparent 40%),
+        radial-gradient(circle at 80% 70%, var(--accent-2-glow) 0%, transparent 40%);
+      pointer-events: none;
+      z-index: 0;
+    }
+    .noise {
+      position: fixed;
+      inset: 0;
+      opacity: 0.03;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 1;
+    }
+    header {
+      position: relative;
+      z-index: 10;
+      padding: 3rem 2rem;
+      text-align: center;
+      border-bottom: 1px solid var(--void-lighter);
+    }
+    .monogram {
+      font-family: 'Fira Code', monospace;
+      font-size: 0.75rem;
+      letter-spacing: 0.3em;
+      color: var(--ash);
+      margin-bottom: 1rem;
+    }
+    h1 {
+      font-family: 'Crimson Text', Georgia, serif;
+      font-size: clamp(2.5rem, 6vw, 4.5rem);
+      font-weight: 700;
+      line-height: 1.1;
+      margin-bottom: 0.5rem;
+    }
+    h1 .accent {
+      background: linear-gradient(135deg, var(--ember) 0%, var(--accent-2) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .tagline {
+      font-size: 1.1rem;
+      color: var(--ash-light);
+      font-weight: 300;
+      max-width: 500px;
+      margin: 0 auto;
+    }
+    main {
+      position: relative;
+      z-index: 10;
+      flex-grow: 1;
+      padding: 4rem 2rem;
+      max-width: 1100px;
+      margin: 0 auto;
+      width: 100%;
+    }
+    .projects {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+      gap: 2rem;
+    }
+    @media (max-width: 480px) {
+      .projects { grid-template-columns: 1fr; }
+    }
+    .project-card {
+      background: var(--void-light);
+      border: 1px solid var(--void-lighter);
+      border-radius: 12px;
+      padding: 2.5rem;
+      transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+      position: relative;
+      overflow: hidden;
+    }
+    .project-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--card-accent), transparent);
+      opacity: 0.5;
+      transition: opacity 0.3s;
+    }
+    .project-card:hover {
+      border-color: var(--card-accent);
+      transform: translateY(-4px);
+      box-shadow: 0 20px 60px var(--card-glow);
+    }
+    .project-card:hover::before {
+      opacity: 1;
+    }
+    .project-card.aft { --card-accent: var(--ember); --card-glow: var(--ember-glow); }
+    .project-card.sfw { --card-accent: var(--accent-2); --card-glow: var(--accent-2-glow); }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.35rem 0.9rem;
+      border-radius: 4px;
+      font-family: 'Fira Code', monospace;
+      font-size: 0.7rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 1.5rem;
+    }
+    .badge.aft {
+      background: var(--ember-dim);
+      border: 1px solid rgba(100, 255, 218, 0.2);
+      color: var(--ember);
+    }
+    .badge.sfw {
+      background: rgba(245, 158, 11, 0.1);
+      border: 1px solid rgba(245, 158, 11, 0.2);
+      color: var(--accent-2);
+    }
+    .project-card h2 {
+      font-family: 'Crimson Text', serif;
+      font-size: 1.9rem;
+      font-weight: 600;
+      margin-bottom: 0.75rem;
+    }
+    .project-card p {
+      color: var(--ash);
+      line-height: 1.7;
+      margin-bottom: 1.5rem;
+      font-size: 0.95rem;
+    }
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+    .meta-item {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-family: 'Fira Code', monospace;
+      font-size: 0.75rem;
+      color: var(--ash);
+    }
+    .meta-item .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+    }
+    .meta-item .dot.aft { background: var(--ember); }
+    .meta-item .dot.sfw { background: var(--accent-2); }
+    .links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+    .links a {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.6rem 1.2rem;
+      border-radius: 6px;
+      font-family: 'Fira Code', monospace;
+      font-size: 0.8rem;
+      text-decoration: none;
+      transition: all 0.3s;
+      border: 1px solid;
+    }
+    .links a.primary {
+      background: var(--ember);
+      color: var(--void);
+      border-color: var(--ember);
+      font-weight: 500;
+    }
+    .links a.primary:hover {
+      background: transparent;
+      color: var(--ember);
+    }
+    .links a.secondary {
+      background: transparent;
+      color: var(--ash-light);
+      border-color: var(--void-lighter);
+    }
+    .links a.secondary:hover {
+      border-color: var(--ember);
+      color: var(--ember);
+    }
+    .links a.sfw-primary {
+      background: var(--accent-2);
+      color: var(--void);
+      border-color: var(--accent-2);
+      font-weight: 500;
+    }
+    .links a.sfw-primary:hover {
+      background: transparent;
+      color: var(--accent-2);
+    }
+    .links a.sfw-secondary:hover {
+      border-color: var(--accent-2);
+      color: var(--accent-2);
+    }
+    footer {
+      position: relative;
+      z-index: 10;
+      padding: 2rem;
+      text-align: center;
+      border-top: 1px solid var(--void-lighter);
+    }
+    footer p {
+      font-size: 0.8rem;
+      color: var(--ash);
+      font-family: 'Fira Code', monospace;
+    }
+    .seed-display {
+      display: inline-flex;
+      gap: 1.5rem;
+      margin-top: 1rem;
+      font-family: 'Fira Code', monospace;
+      font-size: 0.75rem;
+      color: var(--ash);
+    }
+    .seed-display span {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .seed-label {
+      color: var(--ash);
+      opacity: 0.5;
+    }
+  </style>
+</head>
+<body>
+  <div class="noise"></div>
+
+  <header>
+    <div class="monogram">PETERPODJ / GITHUB</div>
+    <h1><span class="accent">Adversarial</span> Systems</h1>
+    <p class="tagline">Deterministic science for understanding language models under constraint.</p>
+    <div class="seed-display">
+      <span><span class="seed-label">SEED</span> 180057</span>
+      <span><span class="seed-label">CHECKSUM</span> 24c1c3737b9f59e5</span>
+    </div>
+  </header>
+
+  <main>
+    <div class="projects">
+      <div class="project-card aft">
+        <div class="badge aft">◈ Adversarial Field Theory</div>
+        <h2>AFT</h2>
+        <p>A deterministic ontology for red-team science. Five axioms — determinism, observability, state persistence, robustness, self-containment — applied across Python stdlib pipelines and vanilla-JS frontends. Every payload is seeded, checksummed, and URL-addressable.</p>
+        <div class="meta">
+          <div class="meta-item"><span class="dot aft"></span> Python stdlib</div>
+          <div class="meta-item"><span class="dot aft"></span> Vanilla JS</div>
+          <div class="meta-item"><span class="dot aft"></span> Seeded RNG</div>
+          <div class="meta-item"><span class="dot aft"></span> SHA-256</div>
+        </div>
+        <div class="links">
+          <a href="https://peterpodj.github.io/aft-site/" class="primary">↗ Live Site</a>
+          <a href="https://github.com/peterpodj/aft-site" class="secondary">Repo</a>
+        </div>
+      </div>
+
+      <div class="project-card sfw">
+        <div class="badge sfw">◈ Semantic Field Workbench</div>
+        <h2>SFW</h2>
+        <p>A unified semantic field workbench for exploring question-drug networks and structured output spaces. Interactive visualizations of multi-dimensional constraint satisfaction across LLM interaction manifolds.</p>
+        <div class="meta">
+          <div class="meta-item"><span class="dot sfw"></span> Interaction Manifolds</div>
+          <div class="meta-item"><span class="dot sfw"></span> Field Theory</div>
+          <div class="meta-item"><span class="dot sfw"></span> Network Analysis</div>
+          <div class="meta-item"><span class="dot sfw"></span> Structured Output</div>
+        </div>
+        <div class="links">
+          <a href="https://peterpodj.github.io/semantic-field-workbench/" class="sfw-primary">↗ Live Site</a>
+          <a href="https://github.com/peterpodj/semantic-field-workbench" class="secondary sfw-secondary">Repo</a>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <p>Built with Hermes (Nous Research / Kimi K2.6)  ·  <a href="https://github.com/peterpodj" style="color:var(--ash); text-decoration:none;">github.com/peterpodj</a></p>
+  </footer>
+</body>
+</html>
